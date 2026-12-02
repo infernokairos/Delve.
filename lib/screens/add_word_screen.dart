@@ -372,8 +372,9 @@ class _AddWordScreenState extends ConsumerState<AddWordScreen> {
                   const SizedBox(height: 12),
                   TextField(
                     controller: _meaningCtrl,
-                    maxLines: 3,
-                    style: GoogleFonts.inter(fontSize: 16),
+                    minLines: 1,
+                    maxLines: 4,
+                    style: GoogleFonts.inter(fontSize: 15.5),
                     decoration: const InputDecoration(
                       hintText: 'Meaning',
                     ),

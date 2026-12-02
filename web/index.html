@@ -48,6 +48,25 @@
       overflow: hidden;
       font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
     }
+    flutter-view .flt-text-editing,
+    flt-text-editing-host input,
+    flt-text-editing-host textarea,
+    input.flt-text-editing,
+    textarea.flt-text-editing,
+    input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:focus, input:-webkit-autofill:active,
+    textarea:-webkit-autofill, textarea:-webkit-autofill:hover, textarea:-webkit-autofill:focus, textarea:-webkit-autofill:active {
+      opacity: 0 !important;
+      color: transparent !important;
+      caret-color: transparent !important;
+      background: transparent !important;
+      background-color: transparent !important;
+      -webkit-text-fill-color: transparent !important;
+      -webkit-box-shadow: 0 0 0 1000px transparent inset !important;
+      box-shadow: none !important;
+      outline: none !important;
+      border: none !important;
+      transition: background-color 99999s ease-in-out 0s, color 99999s ease-in-out 0s !important;
+    }
     #delve-splash {
       position: fixed;
       inset: 0;

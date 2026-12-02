@@ -554,6 +554,11 @@ class AppThemes {
       colorScheme: cs,
       scaffoldBackgroundColor: cs.surfaceContainerLowest,
       textTheme: textTheme,
+      textSelectionTheme: TextSelectionThemeData(
+        cursorColor: cs.primary,
+        selectionColor: cs.primary.withValues(alpha: 0.28),
+        selectionHandleColor: cs.primary,
+      ),
       appBarTheme: AppBarTheme(
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -598,6 +603,8 @@ class AppThemes {
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: Color.lerp(cs.surfaceContainer, cs.primary, 0.06),
+        hoverColor: Colors.transparent,
+        focusColor: Colors.transparent,
         hintStyle: TextStyle(color: cs.onSurfaceVariant.withValues(alpha: 0.5)),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
