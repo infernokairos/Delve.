@@ -1,12 +1,16 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:delve/main.dart';
 import 'package:delve/providers/auth_provider.dart';
 import 'package:delve/providers/vocab_providers.dart';
+import 'package:delve/services/dictionary_service.dart';
 import 'package:delve/widgets/delve_logo.dart';
 import 'package:delve/widgets/google_g_logo.dart';
 
@@ -123,22 +127,78 @@ void main() {
     expect(find.text('Verb'), findsOneWidget);
     expect(find.text('Adjective'), findsOneWidget);
 
-    // Add a real slip
+    // Add a real slip with notes
     await tester.enterText(find.widgetWithText(TextField, 'Word'), 'lucid');
     await tester.enterText(
       find.widgetWithText(TextField, 'Meaning'),
       'Clear and easy to understand.',
     );
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Notes (optional, e.g. Telugu word)'),
+      'స్పష్టమైన',
+    );
     await tester.tap(find.text('Save Slip'));
     await tester.pumpAndSettle();
 
-    // Back to Today -> tap View Deck to inspect the slip
+    // Back to Today -> tap View Deck to inspect the slip and note
     await tester.tap(find.text('Today').first);
     await tester.pumpAndSettle();
     expect(find.text('View Deck'), findsOneWidget);
     await tester.tap(find.text('View Deck'));
     await tester.pumpAndSettle();
     expect(find.text('lucid'), findsOneWidget);
+    expect(find.text('స్పష్టమైన'), findsOneWidget);
+  });
+
+  test('DictionaryService auto-detects speech, meanings, and examples',
+      () async {
+    expect(DictionaryService.guessPartOfSpeech('break the ice'), 'phrase');
+    expect(DictionaryService.guessPartOfSpeech('quickly'), 'adverb');
+
+    final mockClient = MockClient((request) async {
+      if (request.url.host.contains('datamuse')) {
+        return http.Response(
+          jsonEncode([
+            {
+              'word': 'sophisticated',
+              'tags': ['adj'],
+              'defs': ['adj\tHaving refined taste or worldly experience.'],
+            }
+          ]),
+          200,
+        );
+      }
+      return http.Response(
+        jsonEncode([
+          {
+            'word': 'sophisticated',
+            'meanings': [
+              {
+                'partOfSpeech': 'adjective',
+                'definitions': [
+                  {
+                    'definition': 'Complex and refined in design or taste.',
+                    'example': 'She chose a sophisticated black coat.',
+                  }
+                ],
+              }
+            ],
+          }
+        ]),
+        200,
+      );
+    });
+
+    final result = await DictionaryService.lookupWord(
+      'sophisticated',
+      client: mockClient,
+    );
+    expect(result.detectedPartOfSpeech, 'adjective');
+    expect(result.suggestions.isNotEmpty, isTrue);
+    expect(
+      result.exampleSuggestions,
+      contains('She chose a sophisticated black coat.'),
+    );
   });
 
   test('Completing a deck marks today achieved & lets Today view it, missing a day resets stage to Day 2',

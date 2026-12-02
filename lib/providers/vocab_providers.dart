@@ -560,6 +560,7 @@ class DelveNotifier extends StateNotifier<DelveState> {
     String phonetic = '',
     String partOfSpeech = 'word',
     String example = '',
+    String? notes,
     String? etymology,
     String? tag,
   }) async {
@@ -577,6 +578,7 @@ class DelveNotifier extends StateNotifier<DelveState> {
       partOfSpeech: partOfSpeech.trim(),
       meaning: meaning.trim(),
       example: example.trim(),
+      notes: notes?.trim().isEmpty == true ? null : notes?.trim(),
       etymology: etymology?.trim().isEmpty == true ? null : etymology?.trim(),
       tag: tag?.trim().isEmpty == true ? null : tag?.trim(),
       packetId: targetPacket.id,
@@ -957,6 +959,7 @@ class DelveNotifier extends StateNotifier<DelveState> {
                   phonetic: s.phonetic,
                   partOfSpeech: s.partOfSpeech,
                   example: s.example,
+                  notes: s.notes,
                   etymology: s.etymology,
                   tag: s.tag,
                 );

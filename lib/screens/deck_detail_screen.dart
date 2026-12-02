@@ -81,7 +81,7 @@ class _DeckDetailScreenState extends ConsumerState<DeckDetailScreen> {
     final phoneticCtrl = TextEditingController(text: slip.phonetic);
     final meaningCtrl = TextEditingController(text: slip.meaning);
     final exampleCtrl = TextEditingController(text: slip.example);
-    final etymologyCtrl = TextEditingController(text: slip.etymology ?? '');
+    final notesCtrl = TextEditingController(text: slip.notes ?? '');
     final tagCtrl = TextEditingController(text: slip.tag ?? '');
     String pos = slip.partOfSpeech;
 
@@ -165,9 +165,10 @@ class _DeckDetailScreenState extends ConsumerState<DeckDetailScreen> {
                     ),
                     const SizedBox(height: 10),
                     TextField(
-                      controller: etymologyCtrl,
-                      decoration:
-                          const InputDecoration(labelText: 'Origin / Roots'),
+                      controller: notesCtrl,
+                      decoration: const InputDecoration(
+                        labelText: 'Notes (optional)',
+                      ),
                     ),
                   ],
                 ),
@@ -190,8 +191,8 @@ class _DeckDetailScreenState extends ConsumerState<DeckDetailScreen> {
                     partOfSpeech: pos,
                     meaning: meaningCtrl.text.trim(),
                     example: exampleCtrl.text.trim(),
-                    etymology: etymologyCtrl.text.trim(),
-                    clearEtymology: etymologyCtrl.text.trim().isEmpty,
+                    notes: notesCtrl.text.trim(),
+                    clearNotes: notesCtrl.text.trim().isEmpty,
                     tag: tagCtrl.text.trim(),
                     clearTag: tagCtrl.text.trim().isEmpty,
                   );
@@ -250,6 +251,7 @@ class _DeckDetailScreenState extends ConsumerState<DeckDetailScreen> {
               _query.isEmpty ||
               s.word.toLowerCase().contains(_query.toLowerCase()) ||
               s.meaning.toLowerCase().contains(_query.toLowerCase()) ||
+              (s.notes?.toLowerCase().contains(_query.toLowerCase()) ?? false) ||
               (s.tag?.toLowerCase().contains(_query.toLowerCase()) ?? false),
         )
         .toList();
@@ -582,6 +584,19 @@ class _SlipTile extends StatelessWidget {
               height: 1.5,
             ),
           ),
+          if (slip.notes != null && slip.notes!.trim().isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Text(
+              slip.notes!,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: GoogleFonts.inter(
+                fontSize: 13,
+                color: colorScheme.primary.withValues(alpha: 0.9),
+                height: 1.4,
+              ),
+            ),
+          ],
         ],
       ),
     );

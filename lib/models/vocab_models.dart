@@ -20,6 +20,7 @@ class VocabSlip {
   final String partOfSpeech;
   final String meaning;
   final String example;
+  final String? notes;
   final String? etymology;
   final String? tag;
   final String? packetId;
@@ -35,6 +36,7 @@ class VocabSlip {
     this.partOfSpeech = 'word',
     required this.meaning,
     this.example = '',
+    this.notes,
     this.etymology,
     this.tag,
     this.packetId,
@@ -53,6 +55,8 @@ class VocabSlip {
     String? partOfSpeech,
     String? meaning,
     String? example,
+    String? notes,
+    bool clearNotes = false,
     String? etymology,
     bool clearEtymology = false,
     String? tag,
@@ -72,6 +76,7 @@ class VocabSlip {
       partOfSpeech: partOfSpeech ?? this.partOfSpeech,
       meaning: meaning ?? this.meaning,
       example: example ?? this.example,
+      notes: clearNotes ? null : (notes ?? this.notes),
       etymology: clearEtymology ? null : (etymology ?? this.etymology),
       tag: clearTag ? null : (tag ?? this.tag),
       packetId: clearPacketId ? null : (packetId ?? this.packetId),
@@ -89,6 +94,7 @@ class VocabSlip {
         'partOfSpeech': partOfSpeech,
         'meaning': meaning,
         'example': example,
+        'notes': notes,
         'etymology': etymology,
         'tag': tag,
         'packetId': packetId,
@@ -106,6 +112,7 @@ class VocabSlip {
       partOfSpeech: (json['partOfSpeech'] as String? ?? 'word').trim(),
       meaning: (json['meaning'] as String? ?? json['definition'] as String? ?? '').trim(),
       example: (json['example'] as String? ?? '').trim(),
+      notes: (json['notes'] as String?)?.trim(),
       etymology: (json['etymology'] as String?)?.trim(),
       tag: (json['tag'] as String?)?.trim(),
       packetId: json['packetId'] as String?,

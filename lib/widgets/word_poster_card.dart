@@ -139,6 +139,30 @@ class PaperSlipCard extends ConsumerWidget {
                             ),
                           ),
                         ],
+                        if (slip.notes != null &&
+                            slip.notes!.trim().isNotEmpty) ...[
+                          const SizedBox(height: 14),
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 10,
+                            ),
+                            decoration: BoxDecoration(
+                              color: colorScheme.surfaceContainerHighest
+                                  .withValues(alpha: 0.45),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Text(
+                              slip.notes!,
+                              style: GoogleFonts.inter(
+                                fontSize: 13.5,
+                                color: colorScheme.onSurfaceVariant,
+                                height: 1.45,
+                              ),
+                            ),
+                          ),
+                        ],
                         if (onNotYet != null || onGotIt != null) ...[
                           const SizedBox(height: 32),
                           Row(
