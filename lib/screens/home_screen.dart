@@ -118,18 +118,17 @@ class _DesktopSidebar extends ConsumerWidget {
         .length;
     final archiveCount = state.archivedSlips.length;
 
-    return Container(
-      width: compact ? 80 : 236,
-      decoration: BoxDecoration(
-        color: colorScheme.toneSurface(0.03),
-        border: Border(
-          right: BorderSide(
-            color: colorScheme.outlineVariant.withValues(alpha: 0.22),
-            width: 0.8,
-          ),
+    return Material(
+      color: colorScheme.toneSurface(0.03),
+      shape: Border(
+        right: BorderSide(
+          color: colorScheme.outlineVariant.withValues(alpha: 0.22),
+          width: 0.8,
         ),
       ),
-      child: SafeArea(
+      child: SizedBox(
+        width: compact ? 80 : 236,
+        child: SafeArea(
         child: Padding(
           padding: EdgeInsets.symmetric(
             horizontal: compact ? 12 : 16,
@@ -232,12 +231,12 @@ class _DesktopSidebar extends ConsumerWidget {
               ),
               const SizedBox(height: 10),
 
-              Material(
-                color: Colors.transparent,
-                child: InkWell(
+              MouseRegion(
+                cursor: SystemMouseCursors.click,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
                   onTap: () => showAuthSheet(context),
-                  borderRadius: BorderRadius.circular(14),
-                  child: Ink(
+                  child: Container(
                     padding: EdgeInsets.symmetric(
                       horizontal: compact ? 10 : 12,
                       vertical: 10,
@@ -291,11 +290,12 @@ class _DesktopSidebar extends ConsumerWidget {
           ),
         ),
       ),
+      ),
     );
   }
 }
 
-class _SidebarItem extends StatelessWidget {
+class _SidebarItem extends StatefulWidget {
   final IconData icon;
   final IconData activeIcon;
   final String label;
@@ -315,58 +315,83 @@ class _SidebarItem extends StatelessWidget {
   });
 
   @override
+  State<_SidebarItem> createState() => _SidebarItemState();
+}
+
+class _SidebarItemState extends State<_SidebarItem> {
+  bool _hovered = false;
+
+  @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    final fg = isActive
+    final fg = widget.isActive
         ? colorScheme.onPrimaryContainer
         : colorScheme.onSurfaceVariant;
+    final bg = widget.isActive
+        ? colorScheme.primaryContainer
+        : _hovered
+            ? colorScheme.onSurface.withValues(alpha: 0.06)
+            : Colors.transparent;
 
-    return Tooltip(
-      message: compact ? label : '',
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(14),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 180),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-            decoration: BoxDecoration(
-              color:
-                  isActive ? colorScheme.primaryContainer : Colors.transparent,
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: compact
-                ? Icon(isActive ? activeIcon : icon, size: 22, color: fg)
-                : Row(
-                    children: [
-                      Icon(isActive ? activeIcon : icon, size: 19, color: fg),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          label,
-                          style: GoogleFonts.inter(
-                            fontSize: 13.5,
-                            fontWeight:
-                                isActive ? FontWeight.w600 : FontWeight.w500,
-                            color: fg,
-                          ),
+    final item = MouseRegion(
+      cursor: SystemMouseCursors.click,
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: widget.onTap,
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+          decoration: BoxDecoration(
+            color: bg,
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: widget.compact
+              ? Icon(
+                  widget.isActive ? widget.activeIcon : widget.icon,
+                  size: 22,
+                  color: fg,
+                )
+              : Row(
+                  children: [
+                    Icon(
+                      widget.isActive ? widget.activeIcon : widget.icon,
+                      size: 19,
+                      color: fg,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        widget.label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.inter(
+                          fontSize: 13.5,
+                          fontWeight:
+                              widget.isActive ? FontWeight.w600 : FontWeight.w500,
+                          color: fg,
                         ),
                       ),
-                      if (badge != null)
-                        Text(
-                          badge!,
-                          style: GoogleFonts.robotoMono(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w600,
-                            color: fg.withValues(alpha: 0.8),
-                          ),
+                    ),
+                    if (widget.badge != null)
+                      Text(
+                        widget.badge!,
+                        style: GoogleFonts.robotoMono(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                          color: fg.withValues(alpha: 0.8),
                         ),
-                    ],
-                  ),
-          ),
+                      ),
+                  ],
+                ),
         ),
       ),
     );
+
+    if (widget.compact) {
+      return Tooltip(message: widget.label, child: item);
+    }
+    return item;
   }
 }

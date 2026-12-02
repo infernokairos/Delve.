@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// Adaptive delve. mark choosing `black.png` (dark) or `white.png` (light)
+/// delve. brand mark using the light logo (`white.png`) everywhere
 /// with rounded clipping so outer pixels blend smoothly into any surface.
 class DelveLogo extends StatelessWidget {
   final double size;
@@ -9,13 +9,10 @@ class DelveLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final asset = isDark ? 'assets/logos/black.png' : 'assets/logos/white.png';
-
     return ClipRRect(
       borderRadius: BorderRadius.circular(size * 0.24),
       child: Image.asset(
-        asset,
+        'assets/logos/white.png',
         width: size,
         height: size,
         fit: BoxFit.cover,

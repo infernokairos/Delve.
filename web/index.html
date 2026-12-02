@@ -71,11 +71,6 @@
       margin-bottom: 14px;
       display: block;
     }
-    .logo-light { display: none; }
-    @media (prefers-color-scheme: light) {
-      .logo-dark { display: none; }
-      .logo-light { display: block; }
-    }
     .delve-mark {
       font-size: 40px;
       font-weight: 700;
@@ -111,8 +106,7 @@
 </head>
 <body>
   <div id="delve-splash" aria-label="Loading delve">
-    <img class="delve-logo logo-dark" src="icons/logo-dark.png" alt="delve. logo">
-    <img class="delve-logo logo-light" src="icons/logo-light.png" alt="delve. logo">
+    <img class="delve-logo" src="icons/logo-light.png" alt="delve. logo">
     <div class="delve-mark">delve<span class="delve-dot">.</span></div>
     <div class="delve-bar"></div>
   </div>

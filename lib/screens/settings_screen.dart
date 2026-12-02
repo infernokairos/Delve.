@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../providers/auth_provider.dart';
 import '../providers/vocab_providers.dart';
-import '../themes/app_fonts.dart';
 import '../themes/app_themes.dart';
 import '../themes/theme_provider.dart';
 import '../utils/web_transfer.dart';
@@ -98,91 +97,6 @@ class SettingsScreen extends ConsumerWidget {
                   );
                 }).toList(),
               ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  void _showTypographyPicker(
-    BuildContext context,
-    WidgetRef ref,
-    ThemeState themeState,
-  ) {
-    final colorScheme = Theme.of(context).colorScheme;
-
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: colorScheme.surfaceContainer,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
-      builder: (ctx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  width: 36,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: colorScheme.onSurfaceVariant.withValues(alpha: 0.4),
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 18),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4),
-                child: Text(
-                  'Slip typography',
-                  style: GoogleFonts.inter(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w700,
-                    color: colorScheme.onSurface,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 14),
-              for (final preset in AppFonts.presets) ...[
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: ListTile(
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    tileColor: preset.id == themeState.fontId
-                        ? colorScheme.primaryContainer.withValues(alpha: 0.5)
-                        : colorScheme.surfaceContainerLow,
-                    title: Text(
-                      preset.name,
-                      style: preset.displayWordStyle(
-                        fontSize: 20,
-                        color: colorScheme.onSurface,
-                      ),
-                    ),
-                    subtitle: Text(
-                      preset.subtitle,
-                      style: GoogleFonts.inter(
-                        fontSize: 12,
-                        color: colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                    trailing: preset.id == themeState.fontId
-                        ? Icon(Icons.check_circle_rounded,
-                            color: colorScheme.primary)
-                        : null,
-                    onTap: () {
-                      ref.read(themeProvider.notifier).setFont(preset.id);
-                      Navigator.of(ctx).pop();
-                    },
-                  ),
-                ),
-              ],
             ],
           ),
         ),
@@ -348,7 +262,6 @@ class SettingsScreen extends ConsumerWidget {
     final colorScheme = Theme.of(context).colorScheme;
     final themeState = ref.watch(themeProvider);
     final auth = ref.watch(authProvider);
-    final prefs = ref.watch(studyPrefsProvider);
     final delveState = ref.watch(delveProvider);
 
     final screenWidth = MediaQuery.sizeOf(context).width;
@@ -357,7 +270,7 @@ class SettingsScreen extends ConsumerWidget {
     final accountAndData = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _SectionLabel('ACCOUNT & CLOUD'),
+        _SectionLabel('ACCOUNT'),
         const SizedBox(height: 10),
         _SettingsGroup(
           children: [
@@ -373,44 +286,29 @@ class SettingsScreen extends ConsumerWidget {
                     ? (auth.displayName ?? 'Signed in')
                     : 'Sign in',
               ),
-              subtitle: Text(
-                auth.isSignedIn
-                    ? '${auth.email ?? ''} • Synced with superwave-delve'
-                    : 'Firebase Auth & Firestore sync (superwave-delve)',
-              ),
+              subtitle: Text(auth.email ?? 'Google & Firestore sync'),
               trailing: const Icon(Icons.chevron_right_rounded),
               onTap: () => showAuthSheet(context),
             ),
           ],
         ),
         const SizedBox(height: 24),
-        _SectionLabel(
-            'DATA & BACKUP (${delveState.slips.length} SLIPS)'),
+        _SectionLabel('DATA (${delveState.slips.length} SLIPS)'),
         const SizedBox(height: 10),
         _SettingsGroup(
           children: [
             ListTile(
               leading: Icon(Icons.download_rounded, color: colorScheme.primary),
-              title: const Text('Export JSON backup'),
-              subtitle: const Text(
-                  'Full backup of slips, packets, and Archive'),
+              title: const Text('Export backup'),
+              subtitle: const Text('Download JSON backup'),
               trailing: const Icon(Icons.chevron_right_rounded),
               onTap: () => _exportBackup(context, ref, asJson: true),
             ),
             const Divider(height: 1, indent: 56),
             ListTile(
-              leading: Icon(Icons.notes_rounded, color: colorScheme.primary),
-              title: const Text('Export plain text'),
-              subtitle: const Text('Simple "word: meaning" list'),
-              trailing: const Icon(Icons.chevron_right_rounded),
-              onTap: () => _exportBackup(context, ref, asJson: false),
-            ),
-            const Divider(height: 1, indent: 56),
-            ListTile(
               leading: Icon(Icons.upload_rounded, color: colorScheme.primary),
-              title: const Text('Import slips or JSON'),
-              subtitle: const Text(
-                  'Restore a backup or batch-add words into 6-word packets'),
+              title: const Text('Import'),
+              subtitle: const Text('JSON backup or "word: meaning" list'),
               trailing: const Icon(Icons.chevron_right_rounded),
               onTap: () => _showImportDialog(context, ref),
             ),
@@ -422,7 +320,7 @@ class SettingsScreen extends ConsumerWidget {
                 'Clear all data',
                 style: TextStyle(color: colorScheme.error),
               ),
-              subtitle: const Text('Start completely fresh with an empty table'),
+              subtitle: const Text('Remove all slips and decks'),
               onTap: () => _confirmClearData(context, ref),
             ),
           ],
@@ -445,7 +343,6 @@ class SettingsScreen extends ConsumerWidget {
                 color: colorScheme.primary,
               ),
               title: const Text('Dark mode'),
-              subtitle: const Text('Switch between light and dark surface'),
               value: themeState.isDark,
               onChanged: (_) => ref.read(themeProvider.notifier).toggleMode(),
             ),
@@ -466,41 +363,6 @@ class SettingsScreen extends ConsumerWidget {
               subtitle: Text(themeState.themeName),
               trailing: const Icon(Icons.chevron_right_rounded),
               onTap: () => _showThemePicker(context, ref, themeState),
-            ),
-            const Divider(height: 1, indent: 56),
-            ListTile(
-              leading:
-                  Icon(Icons.text_format_rounded, color: colorScheme.primary),
-              title: const Text('Slip typography'),
-              subtitle: Text(themeState.fontPreset.name),
-              trailing: const Icon(Icons.chevron_right_rounded),
-              onTap: () => _showTypographyPicker(context, ref, themeState),
-            ),
-          ],
-        ),
-        const SizedBox(height: 24),
-        _SectionLabel('STUDY SLIPS'),
-        const SizedBox(height: 10),
-        _SettingsGroup(
-          children: [
-            SwitchListTile(
-              secondary: Icon(Icons.record_voice_over_outlined,
-                  color: colorScheme.primary),
-              title: const Text('Show phonetic IPA'),
-              subtitle: const Text('Display pronunciation guide on slip front'),
-              value: prefs.showPhonetics,
-              onChanged: (v) =>
-                  ref.read(studyPrefsProvider.notifier).setShowPhonetics(v),
-            ),
-            const Divider(height: 1, indent: 56),
-            SwitchListTile(
-              secondary:
-                  Icon(Icons.history_edu_rounded, color: colorScheme.primary),
-              title: const Text('Show origin & roots'),
-              subtitle: const Text('Include etymology on the back of slips'),
-              value: prefs.showEtymology,
-              onChanged: (v) =>
-                  ref.read(studyPrefsProvider.notifier).setShowEtymology(v),
             ),
           ],
         ),
