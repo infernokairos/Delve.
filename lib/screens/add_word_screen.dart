@@ -6,7 +6,6 @@ import 'package:google_fonts/google_fonts.dart';
 import '../models/vocab_models.dart';
 import '../providers/vocab_providers.dart';
 import '../services/dictionary_service.dart';
-import '../themes/app_themes.dart';
 import '../utils/web_transfer.dart';
 
 enum _CaptureMode { singleSlip, bulkImport }
@@ -35,7 +34,8 @@ class _AddWordScreenState extends ConsumerState<AddWordScreen> {
   String _partOfSpeech = 'noun';
   bool _manualPosSelected = false;
   bool _isLookingUp = false;
-  String? _autoDetectedPos;
+  bool _dismissedMeanings = false;
+  bool _dismissedExample = false;
   WordLookupResult? _lookupResult;
   Timer? _lookupDebounce;
   int _lookupSeq = 0;
@@ -57,28 +57,51 @@ class _AddWordScreenState extends ConsumerState<AddWordScreen> {
   void initState() {
     super.initState();
     _wordCtrl.addListener(_onWordChanged);
+    _meaningCtrl.addListener(_onTextEdited);
+    _exampleCtrl.addListener(_onTextEdited);
+  }
+
+  void _onTextEdited() {
+    if (mounted) setState(() {});
   }
 
   void _onWordChanged() {
     final text = _wordCtrl.text.trim();
     _lookupDebounce?.cancel();
 
+    final suggestionsEnabled = ref.read(studyPrefsProvider).autoSuggestions;
+    if (!suggestionsEnabled) {
+      if (_isLookingUp || _lookupResult != null) {
+        _lookupSeq++;
+        setState(() {
+          _isLookingUp = false;
+          _lookupResult = null;
+        });
+      }
+      return;
+    }
+
     if (text.isEmpty) {
       _lookupSeq++;
       setState(() {
         _manualPosSelected = false;
         _isLookingUp = false;
-        _autoDetectedPos = null;
+        _dismissedMeanings = false;
+        _dismissedExample = false;
         _lookupResult = null;
       });
       return;
     }
 
+    setState(() {
+      _dismissedMeanings = false;
+      _dismissedExample = false;
+    });
+
     final quickPos = DictionaryService.guessPartOfSpeech(text);
     if (quickPos != null && !_manualPosSelected) {
       setState(() {
         _partOfSpeech = quickPos;
-        _autoDetectedPos = quickPos;
       });
     }
 
@@ -90,7 +113,7 @@ class _AddWordScreenState extends ConsumerState<AddWordScreen> {
       return;
     }
 
-    _lookupDebounce = Timer(const Duration(milliseconds: 420), () {
+    _lookupDebounce = Timer(const Duration(milliseconds: 380), () {
       _runLookup(text);
     });
   }
@@ -106,13 +129,18 @@ class _AddWordScreenState extends ConsumerState<AddWordScreen> {
     setState(() {
       _isLookingUp = false;
       _lookupResult = result;
-      if (result.detectedPartOfSpeech != null) {
-        _autoDetectedPos = result.detectedPartOfSpeech;
-        if (!_manualPosSelected) {
-          _partOfSpeech = result.detectedPartOfSpeech!;
-        }
+      if (result.detectedPartOfSpeech != null && !_manualPosSelected) {
+        _partOfSpeech = result.detectedPartOfSpeech!;
       }
     });
+  }
+
+  List<WordMeaningSuggestion> _filteredSuggestions() {
+    final all = _lookupResult?.suggestions ?? const [];
+    if (all.isEmpty) return const [];
+    final matching = all.where((s) => s.partOfSpeech == _partOfSpeech).toList();
+    final ordered = matching.isNotEmpty ? matching : all;
+    return ordered.take(3).toList();
   }
 
   void _applySuggestion(WordMeaningSuggestion suggestion) {
@@ -123,7 +151,7 @@ class _AddWordScreenState extends ConsumerState<AddWordScreen> {
           (_lookupResult?.exampleSuggestions.isNotEmpty == true
               ? _lookupResult!.exampleSuggestions.first
               : null);
-      if (ex != null && ex.isNotEmpty) {
+      if (ex != null && ex.isNotEmpty && _exampleCtrl.text.trim().isEmpty) {
         _exampleCtrl.text = ex;
       }
     });
@@ -133,6 +161,8 @@ class _AddWordScreenState extends ConsumerState<AddWordScreen> {
   void dispose() {
     _lookupDebounce?.cancel();
     _wordCtrl.removeListener(_onWordChanged);
+    _meaningCtrl.removeListener(_onTextEdited);
+    _exampleCtrl.removeListener(_onTextEdited);
     _wordCtrl.dispose();
     _meaningCtrl.dispose();
     _exampleCtrl.dispose();
@@ -172,7 +202,8 @@ class _AddWordScreenState extends ConsumerState<AddWordScreen> {
     setState(() {
       _manualPosSelected = false;
       _isLookingUp = false;
-      _autoDetectedPos = null;
+      _dismissedMeanings = false;
+      _dismissedExample = false;
       _lookupResult = null;
     });
     _wordFocus.requestFocus();
@@ -211,6 +242,7 @@ class _AddWordScreenState extends ConsumerState<AddWordScreen> {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final state = ref.watch(delveProvider);
+    final suggestionsEnabled = ref.watch(studyPrefsProvider).autoSuggestions;
     final openDeck = state.openPacket;
     final openCount =
         openDeck == null ? 0 : state.slipsInPacket(openDeck.id).length;
@@ -286,24 +318,13 @@ class _AddWordScreenState extends ConsumerState<AddWordScreen> {
                           ? const Padding(
                               padding: EdgeInsets.all(14),
                               child: SizedBox(
-                                width: 18,
-                                height: 18,
+                                width: 16,
+                                height: 16,
                                 child:
                                     CircularProgressIndicator(strokeWidth: 2),
                               ),
                             )
-                          : _wordCtrl.text.trim().length >= 2
-                              ? IconButton(
-                                  tooltip: 'Suggest meaning & example',
-                                  onPressed: () =>
-                                      _runLookup(_wordCtrl.text.trim()),
-                                  icon: Icon(
-                                    Icons.auto_awesome_outlined,
-                                    size: 20,
-                                    color: colorScheme.primary,
-                                  ),
-                                )
-                              : null,
+                          : null,
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -312,7 +333,6 @@ class _AddWordScreenState extends ConsumerState<AddWordScreen> {
                     runSpacing: 8,
                     children: _partsOfSpeech.map((pos) {
                       final active = _partOfSpeech == pos;
-                      final isDetected = _autoDetectedPos == pos;
                       final label =
                           pos[0].toUpperCase() + pos.substring(1);
                       return MouseRegion(
@@ -322,8 +342,7 @@ class _AddWordScreenState extends ConsumerState<AddWordScreen> {
                             _partOfSpeech = pos;
                             _manualPosSelected = true;
                           }),
-                          child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 150),
+                          child: Container(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 12,
                               vertical: 8,
@@ -334,141 +353,99 @@ class _AddWordScreenState extends ConsumerState<AddWordScreen> {
                                   : colorScheme.surfaceContainer,
                               borderRadius: BorderRadius.circular(12),
                             ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  label,
-                                  style: GoogleFonts.inter(
-                                    fontSize: 13,
-                                    fontWeight: active
-                                        ? FontWeight.w600
-                                        : FontWeight.w500,
-                                    color: active
-                                        ? colorScheme.onPrimaryContainer
-                                        : colorScheme.onSurfaceVariant,
-                                  ),
-                                ),
-                                if (isDetected && active) ...[
-                                  const SizedBox(width: 5),
-                                  Icon(
-                                    Icons.auto_awesome_rounded,
-                                    size: 12,
-                                    color: colorScheme.onPrimaryContainer,
-                                  ),
-                                ],
-                              ],
+                            child: Text(
+                              label,
+                              style: GoogleFonts.inter(
+                                fontSize: 13,
+                                fontWeight:
+                                    active ? FontWeight.w600 : FontWeight.w500,
+                                color: active
+                                    ? colorScheme.onPrimaryContainer
+                                    : colorScheme.onSurfaceVariant,
+                              ),
                             ),
                           ),
                         ),
                       );
                     }).toList(),
                   ),
-                  if (_lookupResult != null &&
-                      _lookupResult!.suggestions.isNotEmpty) ...[
-                    const SizedBox(height: 14),
-                    Container(
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(
-                        color: colorScheme.toneContainer(0.28),
-                        borderRadius: BorderRadius.circular(16),
-                      ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: _meaningCtrl,
+                    maxLines: 3,
+                    style: GoogleFonts.inter(fontSize: 16),
+                    decoration: const InputDecoration(
+                      hintText: 'Meaning',
+                    ),
+                  ),
+                  if (suggestionsEnabled &&
+                      !_dismissedMeanings &&
+                      _meaningCtrl.text.trim().isEmpty &&
+                      _filteredSuggestions().isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    Material(
+                      color: colorScheme.surfaceContainerLow,
+                      borderRadius: BorderRadius.circular(14),
+                      clipBehavior: Clip.antiAlias,
                       child: Column(
+                        mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Row(
-                            children: [
-                              Icon(
-                                Icons.auto_awesome_rounded,
-                                size: 14,
-                                color: colorScheme.primary,
-                              ),
-                              const SizedBox(width: 6),
-                              Text(
-                                'Meaning suggestions',
-                                style: GoogleFonts.inter(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                  color: colorScheme.primary,
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(14, 8, 6, 4),
+                            child: Row(
+                              children: [
+                                Text(
+                                  'Suggestions',
+                                  style: GoogleFonts.inter(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: colorScheme.onSurfaceVariant,
+                                  ),
                                 ),
-                              ),
-                            ],
+                                const Spacer(),
+                                IconButton(
+                                  tooltip: 'Close suggestions',
+                                  visualDensity: VisualDensity.compact,
+                                  padding: EdgeInsets.zero,
+                                  constraints: const BoxConstraints(
+                                    minWidth: 28,
+                                    minHeight: 28,
+                                  ),
+                                  onPressed: () => setState(
+                                      () => _dismissedMeanings = true),
+                                  icon: Icon(
+                                    Icons.close_rounded,
+                                    size: 16,
+                                    color: colorScheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
-                          const SizedBox(height: 8),
-                          for (final s in _lookupResult!.suggestions) ...[
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: 6),
-                              child: MouseRegion(
-                                cursor: SystemMouseCursors.click,
-                                child: GestureDetector(
-                                  behavior: HitTestBehavior.opaque,
-                                  onTap: () => _applySuggestion(s),
-                                  child: Container(
-                                    width: double.infinity,
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 12,
-                                      vertical: 10,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: colorScheme.surfaceContainerLow,
-                                      borderRadius: BorderRadius.circular(12),
-                                    ),
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Row(
-                                          children: [
-                                            Container(
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                horizontal: 7,
-                                                vertical: 2,
-                                              ),
-                                              decoration: BoxDecoration(
-                                                color: colorScheme
-                                                    .primaryContainer
-                                                    .withValues(alpha: 0.7),
-                                                borderRadius:
-                                                    BorderRadius.circular(6),
-                                              ),
-                                              child: Text(
-                                                s.partOfSpeech,
-                                                style: GoogleFonts.inter(
-                                                  fontSize: 10.5,
-                                                  fontWeight: FontWeight.w600,
-                                                  color: colorScheme
-                                                      .onPrimaryContainer,
-                                                ),
-                                              ),
-                                            ),
-                                            const SizedBox(width: 8),
-                                            Expanded(
-                                              child: Text(
-                                                s.meaning,
-                                                style: GoogleFonts.inter(
-                                                  fontSize: 13.5,
-                                                  color: colorScheme.onSurface,
-                                                  height: 1.35,
-                                                ),
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                        if (s.example != null) ...[
-                                          const SizedBox(height: 4),
-                                          Text(
-                                            '"${s.example}"',
-                                            style: GoogleFonts.inter(
-                                              fontSize: 12,
-                                              fontStyle: FontStyle.italic,
-                                              color:
-                                                  colorScheme.onSurfaceVariant,
-                                            ),
-                                          ),
-                                        ],
-                                      ],
-                                    ),
+                          for (int i = 0;
+                              i < _filteredSuggestions().length;
+                              i++) ...[
+                            Divider(
+                              height: 1,
+                              color: colorScheme.outlineVariant
+                                  .withValues(alpha: 0.25),
+                            ),
+                            InkWell(
+                              onTap: () =>
+                                  _applySuggestion(_filteredSuggestions()[i]),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 10,
+                                ),
+                                child: Text(
+                                  _filteredSuggestions()[i].meaning,
+                                  style: GoogleFonts.inter(
+                                    fontSize: 13.5,
+                                    color: colorScheme.onSurface
+                                        .withValues(alpha: 0.88),
+                                    height: 1.35,
                                   ),
                                 ),
                               ),
@@ -480,46 +457,59 @@ class _AddWordScreenState extends ConsumerState<AddWordScreen> {
                   ],
                   const SizedBox(height: 12),
                   TextField(
-                    controller: _meaningCtrl,
-                    maxLines: 3,
-                    style: GoogleFonts.inter(fontSize: 16),
-                    decoration: const InputDecoration(
-                      hintText: 'Meaning',
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
                     controller: _exampleCtrl,
                     style: GoogleFonts.inter(fontSize: 14.5),
                     decoration: const InputDecoration(
                       hintText: 'Example sentence (optional)',
                     ),
                   ),
-                  if (_lookupResult != null &&
+                  if (suggestionsEnabled &&
+                      !_dismissedExample &&
+                      _exampleCtrl.text.trim().isEmpty &&
+                      _lookupResult != null &&
                       _lookupResult!.exampleSuggestions.isNotEmpty) ...[
-                    const SizedBox(height: 10),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: _lookupResult!.exampleSuggestions.map((ex) {
-                        return ActionChip(
-                          avatar: Icon(
-                            Icons.format_quote_rounded,
-                            size: 16,
-                            color: colorScheme.primary,
+                    const SizedBox(height: 8),
+                    Material(
+                      color: colorScheme.surfaceContainerLow,
+                      borderRadius: BorderRadius.circular(12),
+                      clipBehavior: Clip.antiAlias,
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: InkWell(
+                              onTap: () => setState(() {
+                                _exampleCtrl.text =
+                                    _lookupResult!.exampleSuggestions.first;
+                              }),
+                              child: Padding(
+                                padding: const EdgeInsets.fromLTRB(
+                                    14, 10, 6, 10),
+                                child: Text(
+                                  'Example: “${_lookupResult!.exampleSuggestions.first}”',
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: GoogleFonts.inter(
+                                    fontSize: 13,
+                                    color: colorScheme.onSurfaceVariant,
+                                    height: 1.35,
+                                  ),
+                                ),
+                              ),
+                            ),
                           ),
-                          label: Text(
-                            ex,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: GoogleFonts.inter(fontSize: 12.5),
+                          IconButton(
+                            tooltip: 'Close example',
+                            visualDensity: VisualDensity.compact,
+                            onPressed: () =>
+                                setState(() => _dismissedExample = true),
+                            icon: Icon(
+                              Icons.close_rounded,
+                              size: 16,
+                              color: colorScheme.onSurfaceVariant,
+                            ),
                           ),
-                          backgroundColor: colorScheme.toneSurface(0.08),
-                          side: BorderSide.none,
-                          onPressed: () =>
-                              setState(() => _exampleCtrl.text = ex),
-                        );
-                      }).toList(),
+                        ],
+                      ),
                     ),
                   ],
                   const SizedBox(height: 12),

@@ -262,6 +262,7 @@ class SettingsScreen extends ConsumerWidget {
     final colorScheme = Theme.of(context).colorScheme;
     final themeState = ref.watch(themeProvider);
     final auth = ref.watch(authProvider);
+    final prefs = ref.watch(studyPrefsProvider);
     final delveState = ref.watch(delveProvider);
 
     final screenWidth = MediaQuery.sizeOf(context).width;
@@ -363,6 +364,18 @@ class SettingsScreen extends ConsumerWidget {
               subtitle: Text(themeState.themeName),
               trailing: const Icon(Icons.chevron_right_rounded),
               onTap: () => _showThemePicker(context, ref, themeState),
+            ),
+            const Divider(height: 1, indent: 56),
+            SwitchListTile(
+              secondary: Icon(
+                Icons.translate_rounded,
+                color: colorScheme.primary,
+              ),
+              title: const Text('Word suggestions'),
+              subtitle: const Text('Auto-detect speech, meanings, and examples'),
+              value: prefs.autoSuggestions,
+              onChanged: (v) =>
+                  ref.read(studyPrefsProvider.notifier).setAutoSuggestions(v),
             ),
           ],
         ),

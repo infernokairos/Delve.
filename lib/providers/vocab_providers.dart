@@ -15,33 +15,23 @@ final currentTabProvider = StateProvider<int>((ref) => 0);
 
 /// Persisted study & UI preferences.
 class StudyPrefs {
-  final bool showPhonetics;
-  final bool showEtymology;
-  final bool showOnboardingBanner;
+  final bool autoSuggestions;
 
   const StudyPrefs({
-    this.showPhonetics = true,
-    this.showEtymology = true,
-    this.showOnboardingBanner = true,
+    this.autoSuggestions = true,
   });
 
   StudyPrefs copyWith({
-    bool? showPhonetics,
-    bool? showEtymology,
-    bool? showOnboardingBanner,
+    bool? autoSuggestions,
   }) {
     return StudyPrefs(
-      showPhonetics: showPhonetics ?? this.showPhonetics,
-      showEtymology: showEtymology ?? this.showEtymology,
-      showOnboardingBanner: showOnboardingBanner ?? this.showOnboardingBanner,
+      autoSuggestions: autoSuggestions ?? this.autoSuggestions,
     );
   }
 }
 
 class StudyPrefsNotifier extends StateNotifier<StudyPrefs> {
-  static const _kPhonetics = 'delve_pref_phonetics';
-  static const _kEtymology = 'delve_pref_etymology';
-  static const _kBanner = 'delve_pref_banner';
+  static const _kSuggestions = 'delve_pref_suggestions';
 
   StudyPrefsNotifier() : super(const StudyPrefs()) {
     _load();
@@ -51,34 +41,16 @@ class StudyPrefsNotifier extends StateNotifier<StudyPrefs> {
     try {
       final p = await SharedPreferences.getInstance();
       state = StudyPrefs(
-        showPhonetics: p.getBool(_kPhonetics) ?? true,
-        showEtymology: p.getBool(_kEtymology) ?? true,
-        showOnboardingBanner: p.getBool(_kBanner) ?? true,
+        autoSuggestions: p.getBool(_kSuggestions) ?? true,
       );
     } catch (_) {}
   }
 
-  Future<void> setShowPhonetics(bool value) async {
-    state = state.copyWith(showPhonetics: value);
+  Future<void> setAutoSuggestions(bool value) async {
+    state = state.copyWith(autoSuggestions: value);
     try {
       final p = await SharedPreferences.getInstance();
-      await p.setBool(_kPhonetics, value);
-    } catch (_) {}
-  }
-
-  Future<void> setShowEtymology(bool value) async {
-    state = state.copyWith(showEtymology: value);
-    try {
-      final p = await SharedPreferences.getInstance();
-      await p.setBool(_kEtymology, value);
-    } catch (_) {}
-  }
-
-  Future<void> dismissOnboardingBanner() async {
-    state = state.copyWith(showOnboardingBanner: false);
-    try {
-      final p = await SharedPreferences.getInstance();
-      await p.setBool(_kBanner, false);
+      await p.setBool(_kSuggestions, value);
     } catch (_) {}
   }
 }

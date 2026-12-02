@@ -148,6 +148,19 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('lucid'), findsOneWidget);
     expect(find.text('స్పష్టమైన'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.arrow_back_ios_new_rounded));
+    await tester.pumpAndSettle();
+
+    // Verify Word suggestions setting exists and can be turned off
+    await tester.tap(find.text('Settings').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Word suggestions'), findsOneWidget);
+    await tester.tap(find.text('Word suggestions'));
+    await tester.pumpAndSettle();
+    final container = ProviderScope.containerOf(
+      tester.element(find.text('Word suggestions')),
+    );
+    expect(container.read(studyPrefsProvider).autoSuggestions, isFalse);
   });
 
   test('DictionaryService auto-detects speech, meanings, and examples',
