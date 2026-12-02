@@ -211,15 +211,13 @@ class _DeckDetailScreenState extends ConsumerState<DeckDetailScreen> {
   Future<void> _deleteWithUndo(VocabSlip slip) async {
     await ref.read(delveProvider.notifier).deleteSlip(slip.id);
     if (!mounted) return;
-    ScaffoldMessenger.of(context).clearSnackBars();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Removed "${slip.word}".'),
-        behavior: SnackBarBehavior.floating,
-        action: SnackBarAction(
-          label: 'Undo',
-          onPressed: () => ref.read(delveProvider.notifier).restoreSlip(slip),
-        ),
+    showDelveToast(
+      context,
+      'Removed "${slip.word}".',
+      duration: const Duration(seconds: 4),
+      action: SnackBarAction(
+        label: 'Undo',
+        onPressed: () => ref.read(delveProvider.notifier).restoreSlip(slip),
       ),
     );
   }

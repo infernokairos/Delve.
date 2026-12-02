@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -627,6 +628,17 @@ class AppThemes {
         color: cs.outlineVariant.withValues(alpha: 0.4),
         thickness: 0.6,
       ),
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: Color.lerp(cs.surfaceContainerHigh, cs.primary, 0.16),
+        contentTextStyle: GoogleFonts.inter(
+          fontSize: 13.5,
+          fontWeight: FontWeight.w500,
+          color: cs.onSurface,
+        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        elevation: 2,
+      ),
       iconTheme: IconThemeData(color: cs.onSurfaceVariant),
     );
   }
@@ -645,4 +657,39 @@ extension ThemeTones on ColorScheme {
 
   Color toneTertiary([double mix = 0.26]) =>
       Color.lerp(surfaceContainer, tertiaryContainer, mix)!;
+}
+
+/// Shows a compact floating toast instead of a full-width banner.
+void showDelveToast(
+  BuildContext context,
+  String message, {
+  SnackBarAction? action,
+  Duration duration = const Duration(seconds: 2),
+}) {
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  if (messenger == null) return;
+  final screenWidth = MediaQuery.sizeOf(context).width;
+  final compactWidth = screenWidth >= 460
+      ? math.min(340.0, screenWidth - 48)
+      : null;
+
+  messenger
+    ..clearSnackBars()
+    ..showSnackBar(
+      SnackBar(
+        content: Text(
+          message,
+          textAlign: compactWidth != null && action == null
+              ? TextAlign.center
+              : TextAlign.start,
+        ),
+        behavior: SnackBarBehavior.floating,
+        width: compactWidth,
+        margin: compactWidth == null
+            ? const EdgeInsets.symmetric(horizontal: 20, vertical: 16)
+            : null,
+        duration: duration,
+        action: action,
+      ),
+    );
 }

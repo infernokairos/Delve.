@@ -116,15 +116,11 @@ class SettingsScreen extends ConsumerWidget {
       mimeType: asJson ? 'application/json' : 'text/plain',
     );
     if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          downloaded
-              ? 'Downloaded delve-slips-backup.$ext'
-              : 'Export copied to clipboard.',
-        ),
-        behavior: SnackBarBehavior.floating,
-      ),
+    showDelveToast(
+      context,
+      downloaded
+          ? 'Downloaded delve-slips-backup.$ext'
+          : 'Export copied to clipboard.',
     );
   }
 
@@ -205,15 +201,11 @@ class SettingsScreen extends ConsumerWidget {
                       );
                   if (!context.mounted) return;
                   Navigator.of(dialogCtx).pop();
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(
-                        count > 0
-                            ? 'Imported $count ${count == 1 ? 'slip' : 'slips'}.'
-                            : 'Nothing imported — check format.',
-                      ),
-                      behavior: SnackBarBehavior.floating,
-                    ),
+                  showDelveToast(
+                    context,
+                    count > 0
+                        ? 'Imported $count ${count == 1 ? 'slip' : 'slips'}.'
+                        : 'Nothing imported — check format.',
                   );
                 },
                 child: const Text('Import'),

@@ -6,6 +6,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../models/vocab_models.dart';
 import '../providers/vocab_providers.dart';
 import '../services/dictionary_service.dart';
+import '../themes/app_themes.dart';
 import '../utils/web_transfer.dart';
 
 enum _CaptureMode { singleSlip, bulkImport }
@@ -176,12 +177,7 @@ class _AddWordScreenState extends ConsumerState<AddWordScreen> {
     final word = _wordCtrl.text.trim();
     final meaning = _meaningCtrl.text.trim();
     if (word.isEmpty || meaning.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Enter both a word and its meaning.'),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+      showDelveToast(context, 'Enter both a word and its meaning.');
       return;
     }
 
@@ -209,13 +205,7 @@ class _AddWordScreenState extends ConsumerState<AddWordScreen> {
     _wordFocus.requestFocus();
 
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Saved "$word"'),
-        behavior: SnackBarBehavior.floating,
-        duration: const Duration(seconds: 2),
-      ),
-    );
+    showDelveToast(context, 'Saved "$word"');
   }
 
   Future<void> _importBulk() async {
@@ -226,15 +216,11 @@ class _AddWordScreenState extends ConsumerState<AddWordScreen> {
     _bulkCtrl.clear();
 
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          count > 0
-              ? 'Imported $count ${count == 1 ? 'slip' : 'slips'}.'
-              : 'No slips found. Use "word: meaning" per line or JSON.',
-        ),
-        behavior: SnackBarBehavior.floating,
-      ),
+    showDelveToast(
+      context,
+      count > 0
+          ? 'Imported $count ${count == 1 ? 'slip' : 'slips'}.'
+          : 'No slips found. Use "word: meaning" per line or JSON.',
     );
   }
 
