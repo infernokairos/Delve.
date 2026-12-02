@@ -4,7 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../providers/auth_provider.dart';
 import '../providers/vocab_providers.dart';
 
-/// Material 3 Firebase Auth & Firestore cloud sync sheet.
+/// Material 3 Firebase Auth & Firestore cloud sync sheet (opened from Settings/Sidebar).
 void showAuthSheet(BuildContext context) {
   showModalBottomSheet(
     context: context,
@@ -166,7 +166,9 @@ class _AuthSheetBodyState extends ConsumerState<_AuthSheetBody> {
                         onPressed: () async {
                           final nav = Navigator.of(context);
                           await ref.read(authProvider.notifier).signOut();
-                          if (mounted) nav.pop();
+                          if (mounted) {
+                            nav.popUntil((route) => route.isFirst);
+                          }
                         },
                         icon: const Icon(Icons.logout_rounded, size: 18),
                         label: const Text('Sign out'),
@@ -216,6 +218,7 @@ class _AuthSheetBodyState extends ConsumerState<_AuthSheetBody> {
                     onPressed: auth.isBusy
                         ? null
                         : () async {
+                            final nav = Navigator.of(context);
                             final ok = await ref
                                 .read(authProvider.notifier)
                                 .signInWithGoogle();
@@ -223,7 +226,7 @@ class _AuthSheetBodyState extends ConsumerState<_AuthSheetBody> {
                               await ref
                                   .read(delveProvider.notifier)
                                   .syncWithCloud();
-                              if (context.mounted) Navigator.of(context).pop();
+                              if (mounted) nav.pop();
                             }
                           },
                     icon: const Icon(Icons.account_circle_outlined, size: 20),
@@ -279,17 +282,22 @@ class _AuthSheetBodyState extends ConsumerState<_AuthSheetBody> {
                                 password.length < 6) {
                               return;
                             }
+                            final nav = Navigator.of(context);
                             final authNotifier = ref.read(authProvider.notifier);
                             final ok = _isSignUp
                                 ? await authNotifier.createAccountWithEmail(
-                                    email, password)
+                                    email: email,
+                                    password: password,
+                                  )
                                 : await authNotifier.signInWithEmail(
-                                    email, password);
+                                    email,
+                                    password,
+                                  );
                             if (ok) {
                               await ref
                                   .read(delveProvider.notifier)
                                   .syncWithCloud();
-                              if (context.mounted) Navigator.of(context).pop();
+                              if (mounted) nav.pop();
                             }
                           },
                     style: FilledButton.styleFrom(
@@ -308,18 +316,30 @@ class _AuthSheetBodyState extends ConsumerState<_AuthSheetBody> {
                   ),
                 ),
                 const SizedBox(height: 10),
-                Center(
-                  child: TextButton(
-                    onPressed: () {
-                      ref.read(authProvider.notifier).clearError();
-                      setState(() => _isSignUp = !_isSignUp);
-                    },
-                    child: Text(
-                      _isSignUp
-                          ? 'Already have an account? Sign in'
-                          : 'Need an account? Create one',
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    TextButton(
+                      onPressed: () {
+                        ref.read(authProvider.notifier).clearMessages();
+                        setState(() => _isSignUp = !_isSignUp);
+                      },
+                      child: Text(
+                        _isSignUp ? 'Use existing account' : 'Create account',
+                      ),
                     ),
-                  ),
+                    if (auth.isGuestSession)
+                      TextButton(
+                        onPressed: () async {
+                          final nav = Navigator.of(context);
+                          await ref.read(authProvider.notifier).signOut();
+                          if (mounted) {
+                            nav.popUntil((route) => route.isFirst);
+                          }
+                        },
+                        child: const Text('Return to login'),
+                      ),
+                  ],
                 ),
               ],
             ],

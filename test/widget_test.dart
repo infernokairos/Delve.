@@ -17,7 +17,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
-  testWidgets('Fresh workspace has no placeholder data and opens Deck Habit',
+  testWidgets('App shows Login page first, handles workflow, then opens Home & Deck Habit',
       (WidgetTester tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1.0;
@@ -31,7 +31,30 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // No placeholder demo data
+    // First screen is Login workflow
+    expect(find.text('Sign in'), findsWidgets);
+    expect(find.text('Create account'), findsOneWidget);
+    expect(find.text('Continue with Google'), findsOneWidget);
+    expect(find.text('Forgot password?'), findsOneWidget);
+    expect(find.text('Continue locally without account'), findsOneWidget);
+
+    // Validation check on Sign in
+    await tester.tap(find.widgetWithText(FilledButton, 'Sign in'));
+    await tester.pumpAndSettle();
+    expect(find.text('Enter a valid email address.'), findsOneWidget);
+
+    // Toggle to Reset password and back
+    await tester.tap(find.text('Forgot password?'));
+    await tester.pumpAndSettle();
+    expect(find.text('Reset password'), findsOneWidget);
+    await tester.tap(find.byTooltip('Back to Sign in'));
+    await tester.pumpAndSettle();
+
+    // Enter app via local session
+    await tester.tap(find.text('Continue locally without account'));
+    await tester.pumpAndSettle();
+
+    // App opens with no placeholder demo data
     expect(find.text('pellucid'), findsNothing);
     expect(find.text('Deck #1'), findsOneWidget);
     expect(find.text('Archive Check'), findsOneWidget);
@@ -53,7 +76,7 @@ void main() {
     expect(find.text('Deck #1'), findsOneWidget);
   });
 
-  testWidgets('Desktop shell Today -> Decks -> New Slip and View Deck',
+  testWidgets('Desktop login workflow opens Today -> Decks -> New Slip and View Deck',
       (WidgetTester tester) async {
     tester.view.physicalSize = const Size(1280, 800);
     tester.view.devicePixelRatio = 1.0;
@@ -65,6 +88,9 @@ void main() {
         child: DelveApp(),
       ),
     );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Continue locally without account'));
     await tester.pumpAndSettle();
 
     // Go to New Slip tab and verify part-of-speech selectors
