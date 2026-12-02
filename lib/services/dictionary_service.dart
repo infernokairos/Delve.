@@ -174,7 +174,7 @@ class DictionaryService {
       final dictResp = responses[0];
       final datamuseResp = responses[1];
 
-      String? datamusePrimaryPos;
+      String? datamuseTagFallbackPos;
       final datamuseSuggestions = <WordMeaningSuggestion>[];
 
       if (datamuseResp.statusCode == 200) {
@@ -189,7 +189,7 @@ class DictionaryService {
                 .whereType<String>()
                 .toList();
             if (tags.isNotEmpty) {
-              datamusePrimaryPos = tags.first;
+              datamuseTagFallbackPos = tags.first;
             }
             final defs = first['defs'] as List<dynamic>? ?? const [];
             for (final item in defs) {
@@ -197,12 +197,22 @@ class DictionaryService {
               final tabIdx = raw.indexOf('\t');
               if (tabIdx <= 0) continue;
               final pos = normalizePos(raw.substring(0, tabIdx));
-              final def = raw.substring(tabIdx + 1).trim();
+              var def = raw.substring(tabIdx + 1).trim();
+              final lowerDef = def.toLowerCase();
               if (pos == null ||
                   def.isEmpty ||
-                  def.toLowerCase().contains('(obsolete)')) {
+                  lowerDef.contains('(obsolete)') ||
+                  lowerDef.contains('(archaic)')) {
                 continue;
               }
+              def = def
+                  .replaceFirst(
+                    RegExp(r'^\((?:ambitransitive|transitive|intransitive)(?:,\s*[^)]*)?\)\s*'),
+                    '',
+                  )
+                  .trim();
+              if (def.isEmpty) continue;
+              def = def[0].toUpperCase() + def.substring(1);
               datamuseSuggestions.add(
                 WordMeaningSuggestion(partOfSpeech: pos, meaning: def),
               );
@@ -213,7 +223,16 @@ class DictionaryService {
 
       final dictSuggestions = <WordMeaningSuggestion>[];
       final examples = <String>[];
+      final posScores = <String, int>{};
       String? dictFirstPos;
+
+      if (datamuseSuggestions.isNotEmpty) {
+        final topDefPos = datamuseSuggestions.first.partOfSpeech;
+        posScores[topDefPos] = (posScores[topDefPos] ?? 0) + 6;
+        for (final s in datamuseSuggestions) {
+          posScores[s.partOfSpeech] = (posScores[s.partOfSpeech] ?? 0) + 2;
+        }
+      }
 
       if (dictResp.statusCode == 200) {
         final decoded = jsonDecode(utf8.decode(dictResp.bodyBytes));
@@ -225,15 +244,17 @@ class DictionaryService {
               if (pos == null) continue;
               dictFirstPos ??= pos;
               final defs = m['definitions'] as List<dynamic>? ?? const [];
+              bool hasExampleForPos = false;
               for (final d in defs.whereType<Map<String, dynamic>>()) {
                 final text = (d['definition'] as String? ?? '').trim();
                 final ex = (d['example'] as String?)?.trim();
                 if (text.isEmpty) continue;
-                if (ex != null &&
-                    ex.isNotEmpty &&
-                    !examples.contains(ex) &&
-                    examples.length < 3) {
-                  examples.add(ex);
+                posScores[pos] = (posScores[pos] ?? 0) + 2;
+                if (ex != null && ex.isNotEmpty) {
+                  hasExampleForPos = true;
+                  if (!examples.contains(ex) && examples.length < 4) {
+                    examples.add(ex);
+                  }
                 }
                 dictSuggestions.add(
                   WordMeaningSuggestion(
@@ -243,14 +264,25 @@ class DictionaryService {
                   ),
                 );
               }
+              if (hasExampleForPos) {
+                posScores[pos] = (posScores[pos] ?? 0) + 2;
+              }
             }
           }
         }
       }
 
-      final detectedPos = datamusePrimaryPos ?? dictFirstPos ?? heuristicPos;
+      String? scoredPos;
+      if (posScores.isNotEmpty) {
+        final ranked = posScores.entries.toList()
+          ..sort((a, b) => b.value.compareTo(a.value));
+        scoredPos = ranked.first.key;
+      }
 
-      // Prioritize meanings matching the detected primary POS, especially ones with examples.
+      final detectedPos =
+          scoredPos ?? dictFirstPos ?? datamuseTagFallbackPos ?? heuristicPos;
+
+      // Prioritize meanings matching the detected primary POS while retaining other POS senses.
       final combined = <WordMeaningSuggestion>[
         ...dictSuggestions.where((s) => s.partOfSpeech == detectedPos),
         ...datamuseSuggestions.where((s) => s.partOfSpeech == detectedPos),
@@ -261,10 +293,10 @@ class DictionaryService {
       final seenMeanings = <String>{};
       final deduped = <WordMeaningSuggestion>[];
       for (final s in combined) {
-        final key = s.meaning.toLowerCase();
+        final key = '${s.partOfSpeech}:${s.meaning.toLowerCase()}';
         if (seenMeanings.add(key)) {
           deduped.add(s);
-          if (deduped.length >= 4) break;
+          if (deduped.length >= 10) break;
         }
       }
 

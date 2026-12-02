@@ -169,13 +169,61 @@ void main() {
     expect(DictionaryService.guessPartOfSpeech('quickly'), 'adverb');
 
     final mockClient = MockClient((request) async {
+      final path = request.url.path;
+      final q = request.url.queryParameters['sp'];
       if (request.url.host.contains('datamuse')) {
+        if (q == 'infiltrate') {
+          return http.Response(
+            jsonEncode([
+              {
+                'word': 'infiltrate',
+                // Datamuse lists tags alphabetically ('n' before 'v'),
+                // while defs are ordered by sense frequency ('v' first!).
+                'tags': ['n', 'v'],
+                'defs': [
+                  'v\t(ambitransitive) To surreptitiously penetrate, enter or gain access to.',
+                  'v\t(transitive) To cause to penetrate in this way.',
+                  'n\t(pathology) Any undesirable substance that made its way into tissue.',
+                ],
+              }
+            ]),
+            200,
+          );
+        }
         return http.Response(
           jsonEncode([
             {
               'word': 'sophisticated',
               'tags': ['adj'],
               'defs': ['adj\tHaving refined taste or worldly experience.'],
+            }
+          ]),
+          200,
+        );
+      }
+      if (path.endsWith('/infiltrate')) {
+        return http.Response(
+          jsonEncode([
+            {
+              'word': 'infiltrate',
+              'meanings': [
+                {
+                  'partOfSpeech': 'noun',
+                  'definitions': [
+                    {'definition': 'An undesirable substance in tissue.'}
+                  ],
+                },
+                {
+                  'partOfSpeech': 'verb',
+                  'definitions': [
+                    {
+                      'definition': 'To enter secretly.',
+                      'example': 'Spies tried to infiltrate the agency.',
+                    },
+                    {'definition': 'To pass through by filtration.'},
+                  ],
+                },
+              ],
             }
           ]),
           200,
@@ -202,16 +250,23 @@ void main() {
       );
     });
 
-    final result = await DictionaryService.lookupWord(
+    final sophisticated = await DictionaryService.lookupWord(
       'sophisticated',
       client: mockClient,
     );
-    expect(result.detectedPartOfSpeech, 'adjective');
-    expect(result.suggestions.isNotEmpty, isTrue);
+    expect(sophisticated.detectedPartOfSpeech, 'adjective');
+    expect(sophisticated.suggestions.isNotEmpty, isTrue);
     expect(
-      result.exampleSuggestions,
+      sophisticated.exampleSuggestions,
       contains('She chose a sophisticated black coat.'),
     );
+
+    final infiltrate = await DictionaryService.lookupWord(
+      'infiltrate',
+      client: mockClient,
+    );
+    expect(infiltrate.detectedPartOfSpeech, 'verb');
+    expect(infiltrate.suggestions.first.partOfSpeech, 'verb');
   });
 
   test('Completing a deck marks today achieved & lets Today view it, missing a day resets stage to Day 2',
