@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../providers/auth_provider.dart';
 import '../providers/vocab_providers.dart';
 import '../themes/app_themes.dart';
+import '../widgets/delve_logo.dart';
 import '../widgets/google_g_logo.dart';
 
 /// Minimalist first-screen Google sign-in page for delve.
@@ -32,6 +33,8 @@ class LoginScreen extends ConsumerWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
+                    const DelveLogo(size: 64),
+                    const SizedBox(height: 16),
                     Text.rich(
                       TextSpan(
                         text: 'delve',

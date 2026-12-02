@@ -5,6 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../models/vocab_models.dart';
 import '../providers/vocab_providers.dart';
 import '../themes/app_themes.dart';
+import '../widgets/delve_logo.dart';
 import '../widgets/habit_tracker_section.dart';
 import 'deck_detail_screen.dart';
 import 'feed_screen.dart';
@@ -169,23 +170,33 @@ class HubScreen extends ConsumerWidget {
                                 color: colorScheme.onSurface,
                               ),
                             )
-                          : Text.rich(
-                              TextSpan(
-                                text: 'delve',
-                                style: GoogleFonts.inter(
-                                  fontSize: 32,
-                                  fontWeight: FontWeight.w700,
-                                  letterSpacing: -1.2,
-                                  color: colorScheme.onSurface,
-                                ),
-                                children: [
-                                  TextSpan(
-                                    text: '.',
-                                    style:
-                                        TextStyle(color: colorScheme.primary),
+                          : Row(
+                              children: [
+                                const DelveLogo(size: 32),
+                                const SizedBox(width: 10),
+                                Flexible(
+                                  child: Text.rich(
+                                    TextSpan(
+                                      text: 'delve',
+                                      style: GoogleFonts.inter(
+                                        fontSize: 32,
+                                        fontWeight: FontWeight.w700,
+                                        letterSpacing: -1.2,
+                                        color: colorScheme.onSurface,
+                                      ),
+                                      children: [
+                                        TextSpan(
+                                          text: '.',
+                                          style: TextStyle(
+                                              color: colorScheme.primary),
+                                        ),
+                                      ],
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
                                   ),
-                                ],
-                              ),
+                                ),
+                              ],
                             ),
                     ),
                     if (!isDesktopShell) ...[

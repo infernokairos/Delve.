@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:delve/main.dart';
 import 'package:delve/providers/auth_provider.dart';
 import 'package:delve/providers/vocab_providers.dart';
+import 'package:delve/widgets/delve_logo.dart';
 import 'package:delve/widgets/google_g_logo.dart';
 
 void main() {
@@ -33,6 +34,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    expect(find.byType(DelveLogo), findsOneWidget);
     expect(find.text('Continue with Google'), findsOneWidget);
     expect(find.byType(GoogleGLogo), findsOneWidget);
     expect(find.text('Email'), findsNothing);

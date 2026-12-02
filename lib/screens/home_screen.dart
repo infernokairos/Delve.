@@ -5,6 +5,7 @@ import '../providers/auth_provider.dart';
 import '../providers/vocab_providers.dart';
 import '../themes/app_themes.dart';
 import '../widgets/auth_sheet.dart';
+import '../widgets/delve_logo.dart';
 import '../widgets/glassmorphic_nav_bar.dart';
 import 'add_word_screen.dart';
 import 'deck_detail_screen.dart';
@@ -140,23 +141,36 @@ class _DesktopSidebar extends ConsumerWidget {
             children: [
               Padding(
                 padding: EdgeInsets.symmetric(horizontal: compact ? 0 : 12),
-                child: Text.rich(
-                  TextSpan(
-                    text: compact ? 'd' : 'delve',
-                    style: GoogleFonts.inter(
-                      fontSize: 28,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: -1.2,
-                      color: colorScheme.onSurface,
-                    ),
-                    children: [
-                      TextSpan(
-                        text: '.',
-                        style: TextStyle(color: colorScheme.primary),
+                child: compact
+                    ? const Center(child: DelveLogo(size: 34))
+                    : Row(
+                        children: [
+                          const DelveLogo(size: 30),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text.rich(
+                              TextSpan(
+                                text: 'delve',
+                                style: GoogleFonts.inter(
+                                  fontSize: 26,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: -1.1,
+                                  color: colorScheme.onSurface,
+                                ),
+                                children: [
+                                  TextSpan(
+                                    text: '.',
+                                    style:
+                                        TextStyle(color: colorScheme.primary),
+                                  ),
+                                ],
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
-                ),
               ),
               const SizedBox(height: 30),
 
