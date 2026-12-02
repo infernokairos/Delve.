@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "638032212214",
+    "project_id": "superwave-delve",
+    "storage_bucket": "superwave-delve.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:638032212214:android:b476d6f4fa18010c2f3cd7",
+        "android_client_info": {
+          "package_name": "com.example.delve"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDc0Mw-vlt9Zjb2OzCK6ZXpNq4pFWoWXRk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

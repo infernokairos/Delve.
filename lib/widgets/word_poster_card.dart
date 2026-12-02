@@ -1,0 +1,187 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:google_fonts/google_fonts.dart';
+import '../models/vocab_models.dart';
+import '../themes/app_themes.dart';
+import '../themes/theme_provider.dart';
+import '../utils/speech.dart';
+
+/// Clean, distraction-free two-sided paper slip card (Interceptor-inspired: stroke-free, flat tonal surface).
+class PaperSlipCard extends ConsumerWidget {
+  final VocabSlip slip;
+  final String contextLabel;
+  final bool isRevealed;
+  final VoidCallback? onFlip;
+  final VoidCallback? onGotIt;
+  final VoidCallback? onNotYet;
+  final String gotItLabel;
+  final String notYetLabel;
+
+  const PaperSlipCard({
+    super.key,
+    required this.slip,
+    required this.contextLabel,
+    required this.isRevealed,
+    this.onFlip,
+    this.onGotIt,
+    this.onNotYet,
+    this.gotItLabel = 'Got it',
+    this.notYetLabel = 'Not yet',
+  });
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final fontPreset = ref.watch(themeProvider).fontPreset;
+    final isWide = MediaQuery.sizeOf(context).width > 720;
+    final wordFontSize = isWide ? 54.0 : 40.0;
+
+    return GestureDetector(
+      onTap: onFlip,
+      behavior: HitTestBehavior.opaque,
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 580),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 220),
+              width: double.infinity,
+              padding: EdgeInsets.all(isWide ? 40 : 28),
+              decoration: BoxDecoration(
+                color: isRevealed
+                    ? colorScheme.toneContainer(0.24)
+                    : colorScheme.toneSurface(0.08),
+                borderRadius: BorderRadius.circular(24),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Text(
+                        contextLabel,
+                        style: GoogleFonts.inter(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w500,
+                          color: colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                      const Spacer(),
+                      IconButton(
+                        tooltip: 'Pronounce',
+                        onPressed: () => speakWord(slip.word),
+                        icon: Icon(
+                          Icons.volume_up_rounded,
+                          size: 20,
+                          color: colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: isRevealed ? 24 : 52),
+                  Text(
+                    slip.partOfSpeech,
+                    style: GoogleFonts.inter(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: colorScheme.primary,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    slip.word,
+                    style: fontPreset.displayWordStyle(
+                      fontSize: wordFontSize,
+                      color: colorScheme.onSurface,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  AnimatedCrossFade(
+                    duration: const Duration(milliseconds: 220),
+                    sizeCurve: Curves.easeOutCubic,
+                    crossFadeState: isRevealed
+                        ? CrossFadeState.showSecond
+                        : CrossFadeState.showFirst,
+                    firstChild: Padding(
+                      padding: const EdgeInsets.only(top: 56),
+                      child: Text(
+                        'Tap or press Space to reveal',
+                        style: GoogleFonts.inter(
+                          fontSize: 13,
+                          color: colorScheme.onSurfaceVariant
+                              .withValues(alpha: 0.65),
+                        ),
+                      ),
+                    ),
+                    secondChild: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const SizedBox(height: 20),
+                        Text(
+                          slip.meaning,
+                          style: fontPreset.bodyStyle(
+                            fontSize: isWide ? 19 : 17,
+                            color: colorScheme.onSurface.withValues(alpha: 0.92),
+                            height: 1.55,
+                          ),
+                        ),
+                        if (slip.example.isNotEmpty) ...[
+                          const SizedBox(height: 16),
+                          Text(
+                            '“${slip.example}”',
+                            style: fontPreset.bodyStyle(
+                              fontSize: 14.5,
+                              fontStyle: FontStyle.italic,
+                              color: colorScheme.onSurfaceVariant,
+                              height: 1.5,
+                            ),
+                          ),
+                        ],
+                        if (onNotYet != null || onGotIt != null) ...[
+                          const SizedBox(height: 32),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: OutlinedButton(
+                                  onPressed: onNotYet,
+                                  style: OutlinedButton.styleFrom(
+                                    padding: const EdgeInsets.symmetric(
+                                        vertical: 15),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(14),
+                                    ),
+                                  ),
+                                  child: Text(notYetLabel),
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: FilledButton(
+                                  onPressed: onGotIt,
+                                  style: FilledButton.styleFrom(
+                                    padding: const EdgeInsets.symmetric(
+                                        vertical: 15),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(14),
+                                    ),
+                                  ),
+                                  child: Text(gotItLabel),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
